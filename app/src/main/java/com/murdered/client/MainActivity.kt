@@ -3,18 +3,28 @@ package com.murdered.client
 
 import android.app.Activity
 import android.os.Bundle
-import android.animation.ValueAnimator
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.graphics.*
 import android.net.Uri
-import android.view.*
+import android.view.MotionEvent
+import android.view.View
+import android.view.WindowManager
+import android.animation.ValueAnimator
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.view.animation.DecelerateInterpolator
 import android.widget.Toast
+import kotlin.math.*
 
 class MainActivity : Activity() {
 
+    private lateinit var launcher: LauncherView
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
 
         window.setFlags(
             WindowManager.LayoutParams.FLAG_FULLSCREEN,
@@ -24,289 +34,306 @@ class MainActivity : Activity() {
         window.navigationBarColor = Color.BLACK
         window.statusBarColor = Color.BLACK
 
-        setContentView(LauncherView())
+        launcher = LauncherView()
+        setContentView(launcher)
     }
 
     inner class LauncherView : View(this@MainActivity) {
 
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG)
         private var progress = 0f
         private var loading = false
-        private var finished = false
+        private var launching = false
 
-        private var buttonBounds = RectF()
-        private var telegramBounds = RectF()
+        private var launchRect = RectF()
+        private var telegramRect = RectF()
 
-        private val white = Color.WHITE
+        private var density = resources.displayMetrics.density
+
+        private fun dp(v: Float) = v * density
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
 
-            val w = width.toFloat()
-            val h = height.toFloat()
+            val save = canvas.save()
+            canvas.scale(density, density)
 
-            canvas.drawColor(Color.rgb(9, 9, 11))
+            val w = width / density
+            val h = height / density
 
             drawBackground(canvas, w, h)
             drawVersion(canvas, w)
             drawLogo(canvas, w, h)
 
-            if (!loading) {
-                drawLaunchButton(canvas, w, h)
-            } else {
+            if (loading) {
                 drawProgress(canvas, w, h)
+            } else {
+                drawLaunch(canvas, w, h)
             }
 
             drawTelegram(canvas, w, h)
+
+            canvas.restoreToCount(save)
         }
 
         private fun drawBackground(
-            canvas: Canvas,
-            w: Float,
-            h: Float
+            c: Canvas, w: Float, h: Float
         ) {
-            val glow = listOf(
-                Triple(w * 0.15f, h * 0.15f, w * 0.7f),
-                Triple(w * 0.85f, h * 0.42f, w * 0.6f),
-                Triple(w * 0.25f, h * 0.78f, w * 0.65f)
+            c.drawColor(Color.rgb(9, 9, 10))
+
+            val clouds = listOf(
+                Triple(w * .10f, h * .12f, w * .38f),
+                Triple(w * .87f, h * .24f, w * .34f),
+                Triple(w * .13f, h * .77f, w * .40f),
+                Triple(w * .87f, h * .80f, w * .35f)
             )
 
-            for ((x, y, radius) in glow) {
-                paint.shader = RadialGradient(
-                    x, y, radius,
+            for ((x, y, r) in clouds) {
+                p.shader = RadialGradient(
+                    x, y, r,
                     intArrayOf(
-                        Color.rgb(65, 65, 68),
-                        Color.rgb(30, 30, 32),
+                        Color.argb(95, 130, 130, 135),
+                        Color.argb(35, 75, 75, 80),
                         Color.TRANSPARENT
                     ),
                     null,
                     Shader.TileMode.CLAMP
                 )
-
-                canvas.drawRect(0f, 0f, w, h, paint)
+                c.drawRect(0f, 0f, w, h, p)
             }
 
-            paint.shader = null
-            paint.color = Color.argb(35, 255, 255, 255)
-            paint.style = Paint.Style.STROKE
-            paint.strokeWidth = 2f
+            p.shader = null
+
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = 1.5f
+            p.color = Color.argb(45, 220, 220, 225)
 
             val wave = Path().apply {
-                moveTo(-20f, h * 0.38f)
+                moveTo(-20f, h * .55f)
                 cubicTo(
-                    w * 0.25f, h * 0.25f,
-                    w * 0.45f, h * 0.53f,
-                    w * 0.65f, h * 0.36f
+                    w * .20f, h * .34f,
+                    w * .35f, h * .64f,
+                    w * .53f, h * .44f
                 )
                 cubicTo(
-                    w * 0.82f, h * 0.25f,
-                    w * 0.95f, h * 0.38f,
-                    w + 20f, h * 0.34f
+                    w * .72f, h * .24f,
+                    w * .83f, h * .62f,
+                    w + 20f, h * .38f
                 )
             }
 
-            canvas.drawPath(wave, paint)
-            paint.style = Paint.Style.FILL
+            c.drawPath(wave, p)
+            p.style = Paint.Style.FILL
         }
 
-        private fun drawVersion(canvas: Canvas, w: Float) {
+        private fun drawVersion(c: Canvas, w: Float) {
             val box = RectF(
-                w - 235f, 24f,
-                w - 20f, 92f
+                w - 235f, 20f,
+                w - 20f, 82f
             )
 
-            paint.color = Color.argb(100, 100, 100, 100)
-            canvas.drawRoundRect(box, 35f, 35f, paint)
+            p.color = Color.argb(125, 15, 15, 17)
+            p.style = Paint.Style.FILL
+            c.drawRoundRect(box, 35f, 35f, p)
 
-            paint.color = white
-            paint.textSize = 13f
-            paint.textAlign = Paint.Align.LEFT
+            p.color = Color.argb(120, 220, 220, 220)
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = 1f
+            c.drawRoundRect(box, 35f, 35f, p)
+            p.style = Paint.Style.FILL
 
-            canvas.drawText(
+            p.color = Color.WHITE
+            p.textAlign = Paint.Align.LEFT
+            p.textSize = 13f
+            p.typeface = Typeface.DEFAULT
+
+            c.drawText(
                 "Нужна версия Minecraft",
-                box.left + 16f,
-                box.top + 27f,
-                paint
+                box.left + 15f,
+                box.top + 25f,
+                p
             )
 
-            paint.textSize = 19f
-            paint.typeface = Typeface.DEFAULT_BOLD
+            p.textSize = 19f
+            p.typeface = Typeface.DEFAULT_BOLD
 
-            canvas.drawText(
+            c.drawText(
                 "1.26.50.04",
-                box.left + 16f,
-                box.top + 53f,
-                paint
+                box.left + 15f,
+                box.top + 48f,
+                p
             )
-
-            paint.typeface = Typeface.DEFAULT
         }
 
         private fun drawLogo(
-            canvas: Canvas,
-            w: Float,
-            h: Float
+            c: Canvas, w: Float, h: Float
         ) {
-            val centerX = w / 2f
-            val logoY = h * 0.25f
+            val cx = w / 2f
+            val y = h * .285f
 
-            paint.setShadowLayer(
-                18f, 0f, 0f, Color.LTGRAY
+            p.textAlign = Paint.Align.CENTER
+            p.textSize = 155f
+            p.typeface = Typeface.create(
+                "sans-serif-black",
+                Typeface.BOLD
             )
 
-            paint.shader = LinearGradient(
-                0f, logoY - 70f,
-                0f, logoY + 70f,
+            p.setShadowLayer(
+                16f, 0f, 0f,
+                Color.argb(180, 210, 220, 235)
+            )
+
+            p.shader = LinearGradient(
+                0f, y - 100f,
+                0f, y + 60f,
                 intArrayOf(
                     Color.WHITE,
-                    Color.rgb(125, 130, 140),
-                    Color.WHITE
+                    Color.rgb(115, 120, 130),
+                    Color.rgb(235, 240, 245),
+                    Color.rgb(100, 105, 115)
                 ),
                 null,
                 Shader.TileMode.CLAMP
             )
 
-            paint.textAlign = Paint.Align.CENTER
-            paint.textSize = 145f
-            paint.typeface = Typeface.create(
-                "sans-serif-black",
-                Typeface.BOLD
+            c.drawText("M", cx, y + 40f, p)
+
+            p.clearShadowLayer()
+            p.shader = null
+
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = 1.2f
+            p.color = Color.argb(180, 240, 245, 255)
+            c.drawText("M", cx, y + 40f, p)
+
+            p.style = Paint.Style.FILL
+            p.color = Color.WHITE
+            p.textSize = 29f
+            p.typeface = Typeface.create(
+                "sans-serif-light",
+                Typeface.NORMAL
             )
 
-            canvas.drawText(
-                "M",
-                centerX,
-                logoY + 45f,
-                paint
-            )
-
-            paint.clearShadowLayer()
-            paint.shader = null
-
-            paint.color = white
-            paint.textSize = 29f
-            paint.typeface = Typeface.DEFAULT
-
-            canvas.drawText(
+            c.drawText(
                 "M U R D E R E D",
-                centerX,
-                logoY + 120f,
-                paint
+                cx,
+                y + 110f,
+                p
             )
         }
 
-        private fun drawLaunchButton(
-            canvas: Canvas,
-            w: Float,
-            h: Float
+        private fun drawLaunch(
+            c: Canvas, w: Float, h: Float
         ) {
             val cx = w / 2f
-            val cy = h * 0.49f
+            val cy = h * .59f
 
-            buttonBounds = RectF(
-                cx - w * 0.34f,
-                cy - 42f,
-                cx + w * 0.34f,
-                cy + 42f
+            launchRect = RectF(
+                cx - 175f,
+                cy - 35f,
+                cx + 175f,
+                cy + 35f
             )
 
-            paint.color = white
-
-            canvas.drawRoundRect(
-                buttonBounds, 50f, 50f, paint
+            p.color = Color.WHITE
+            c.drawRoundRect(
+                launchRect, 45f, 45f, p
             )
 
-            paint.color = Color.rgb(25, 25, 25)
-            paint.textSize = 25f
-            paint.textAlign = Paint.Align.CENTER
-            paint.typeface = Typeface.DEFAULT_BOLD
+            p.color = Color.rgb(18, 18, 18)
+            p.textSize = 24f
+            p.textAlign = Paint.Align.CENTER
+            p.typeface = Typeface.DEFAULT_BOLD
 
-            canvas.drawText(
+            c.drawText(
                 "L A U N C H",
                 cx,
-                cy + 9f,
-                paint
+                cy + 8f,
+                p
             )
-
-            paint.typeface = Typeface.DEFAULT
         }
 
         private fun drawProgress(
-            canvas: Canvas,
-            w: Float,
-            h: Float
+            c: Canvas, w: Float, h: Float
         ) {
             val cx = w / 2f
-            val cy = h * 0.49f
+            val cy = h * .59f
 
             val bar = RectF(
-                cx - w * 0.34f,
-                cy - 8f,
-                cx + w * 0.34f,
-                cy + 8f
+                cx - 175f,
+                cy - 6f,
+                cx + 175f,
+                cy + 6f
             )
 
-            paint.color = Color.rgb(45, 45, 45)
-            canvas.drawRoundRect(
-                bar, 20f, 20f, paint
-            )
+            p.color = Color.rgb(48, 48, 50)
+            c.drawRoundRect(bar, 20f, 20f, p)
 
-            val filled = RectF(
+            val fill = RectF(
                 bar.left,
                 bar.top,
-                bar.left + bar.width() * progress,
+                bar.left + bar.width() * progress / 100f,
                 bar.bottom
             )
 
-            paint.color = white
-            canvas.drawRoundRect(
-                filled, 20f, 20f, paint
+            p.color = Color.WHITE
+            p.setShadowLayer(
+                8f, 0f, 0f,
+                Color.argb(130, 255, 255, 255)
             )
 
-            paint.textAlign = Paint.Align.CENTER
-            paint.textSize = 23f
-            paint.color = white
+            c.drawRoundRect(fill, 20f, 20f, p)
+            p.clearShadowLayer()
 
-            val percent = if (finished) 100 else progress.toInt()
+            p.textAlign = Paint.Align.CENTER
+            p.textSize = 22f
+            p.typeface = Typeface.DEFAULT_BOLD
+            p.color = Color.WHITE
 
-            canvas.drawText(
-                "$percent%",
+            c.drawText(
+                "${progress.toInt()}%",
                 cx,
-                cy + 52f,
-                paint
+                cy + 48f,
+                p
             )
         }
 
         private fun drawTelegram(
-            canvas: Canvas,
-            w: Float,
-            h: Float
+            c: Canvas, w: Float, h: Float
         ) {
             val cx = w / 2f
-            val cy = h * 0.78f
+            val cy = h * .84f
 
-            telegramBounds = RectF(
+            telegramRect = RectF(
                 cx - 115f,
-                cy - 31f,
+                cy - 27f,
                 cx + 115f,
-                cy + 31f
+                cy + 27f
             )
 
-            paint.color = Color.argb(90, 100, 100, 100)
-
-            canvas.drawRoundRect(
-                telegramBounds, 50f, 50f, paint
+            p.color = Color.argb(105, 20, 20, 22)
+            c.drawRoundRect(
+                telegramRect, 40f, 40f, p
             )
 
-            paint.color = white
-            paint.textAlign = Paint.Align.CENTER
-            paint.textSize = 19f
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = 1f
+            p.color = Color.argb(100, 210, 210, 210)
+            c.drawRoundRect(
+                telegramRect, 40f, 40f, p
+            )
+            p.style = Paint.Style.FILL
 
-            canvas.drawText(
+            p.textAlign = Paint.Align.CENTER
+            p.textSize = 19f
+            p.typeface = Typeface.DEFAULT
+            p.color = Color.WHITE
+
+            c.drawText(
                 "✈  spamblock7",
                 cx,
                 cy + 7f,
-                paint
+                p
             )
         }
 
@@ -318,7 +345,7 @@ class MainActivity : Activity() {
             invalidate()
 
             ValueAnimator.ofFloat(0f, 100f).apply {
-                duration = 8000L
+                duration = 5000L
                 interpolator = DecelerateInterpolator()
 
                 addUpdateListener {
@@ -326,20 +353,12 @@ class MainActivity : Activity() {
                     invalidate()
                 }
 
-                addListener(object :
-                    android.animation.AnimatorListenerAdapter() {
-
-                    override fun onAnimationEnd(
-                        animation: android.animation.Animator
-                    ) {
-                        finished = true
-                        invalidate()
-
-                        Toast.makeText(
-                            this@MainActivity,
-                            "Загрузка завершена",
-                            Toast.LENGTH_SHORT
-                        ).show()
+                addListener(object : AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: Animator) {
+                        if (!launching) {
+                            launching = true
+                            openMinecraft()
+                        }
                     }
                 })
 
@@ -347,33 +366,50 @@ class MainActivity : Activity() {
             }
         }
 
-        override fun onTouchEvent(
-            event: MotionEvent
-        ): Boolean {
+        private fun openMinecraft() {
+            val packageName = "com.mojang.minecraftpe"
 
+            val intent = packageManager
+                .getLaunchIntentForPackage(packageName)
+
+            if (intent != null) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(intent)
+                finish()
+            } else {
+                loading = false
+                launching = false
+                progress = 0f
+                invalidate()
+
+                Toast.makeText(
+                    this@MainActivity,
+                    "Minecraft Bedrock не найден. Установи игру.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+
+        override fun onTouchEvent(event: MotionEvent): Boolean {
             if (event.action == MotionEvent.ACTION_UP) {
+                val x = event.x / density
+                val y = event.y / density
 
-                if (!loading &&
-                    buttonBounds.contains(event.x, event.y)
-                ) {
+                if (!loading && launchRect.contains(x, y)) {
                     startLoading()
                     return true
                 }
 
-                if (telegramBounds.contains(
-                        event.x, event.y
+                if (telegramRect.contains(x, y)) {
+                    startActivity(
+                        Intent(
+                            Intent.ACTION_VIEW,
+                            Uri.parse("https://t.me/spamblock7")
+                        )
                     )
-                ) {
-                    val intent = Intent(
-                        Intent.ACTION_VIEW,
-                        Uri.parse("https://t.me/spamblock7")
-                    )
-
-                    startActivity(intent)
                     return true
                 }
             }
-
             return true
         }
     }
