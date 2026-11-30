@@ -15,7 +15,6 @@ import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.view.animation.DecelerateInterpolator
 import android.widget.Toast
-import kotlin.math.*
 
 class MainActivity : Activity() {
 
@@ -41,6 +40,7 @@ class MainActivity : Activity() {
     inner class LauncherView : View(this@MainActivity) {
 
         private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+
         private var progress = 0f
         private var loading = false
         private var launching = false
@@ -48,9 +48,7 @@ class MainActivity : Activity() {
         private var launchRect = RectF()
         private var telegramRect = RectF()
 
-        private var density = resources.displayMetrics.density
-
-        private fun dp(v: Float) = v * density
+        private val density = resources.displayMetrics.density
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
@@ -62,8 +60,6 @@ class MainActivity : Activity() {
             val h = height / density
 
             drawBackground(canvas, w, h)
-            drawVersion(canvas, w)
-            drawLogo(canvas, w, h)
 
             if (loading) {
                 drawProgress(canvas, w, h)
@@ -76,9 +72,7 @@ class MainActivity : Activity() {
             canvas.restoreToCount(save)
         }
 
-        private fun drawBackground(
-            c: Canvas, w: Float, h: Float
-        ) {
+        private fun drawBackground(c: Canvas, w: Float, h: Float) {
             c.drawColor(Color.rgb(9, 9, 10))
 
             val clouds = listOf(
@@ -92,21 +86,22 @@ class MainActivity : Activity() {
                 p.shader = RadialGradient(
                     x, y, r,
                     intArrayOf(
-                        Color.argb(95, 130, 130, 135),
-                        Color.argb(35, 75, 75, 80),
+                        Color.argb(55, 115, 115, 120),
+                        Color.argb(22, 70, 70, 75),
                         Color.TRANSPARENT
                     ),
                     null,
                     Shader.TileMode.CLAMP
                 )
+
                 c.drawRect(0f, 0f, w, h, p)
             }
 
             p.shader = null
 
             p.style = Paint.Style.STROKE
-            p.strokeWidth = 1.5f
-            p.color = Color.argb(45, 220, 220, 225)
+            p.strokeWidth = 1.2f
+            p.color = Color.argb(32, 210, 210, 215)
 
             val wave = Path().apply {
                 moveTo(-20f, h * .55f)
@@ -123,110 +118,13 @@ class MainActivity : Activity() {
             }
 
             c.drawPath(wave, p)
+
             p.style = Paint.Style.FILL
         }
 
-        private fun drawVersion(c: Canvas, w: Float) {
-            val box = RectF(
-                w - 235f, 20f,
-                w - 20f, 82f
-            )
-
-            p.color = Color.argb(125, 15, 15, 17)
-            p.style = Paint.Style.FILL
-            c.drawRoundRect(box, 35f, 35f, p)
-
-            p.color = Color.argb(120, 220, 220, 220)
-            p.style = Paint.Style.STROKE
-            p.strokeWidth = 1f
-            c.drawRoundRect(box, 35f, 35f, p)
-            p.style = Paint.Style.FILL
-
-            p.color = Color.WHITE
-            p.textAlign = Paint.Align.LEFT
-            p.textSize = 13f
-            p.typeface = Typeface.DEFAULT
-
-            c.drawText(
-                "Нужна версия Minecraft",
-                box.left + 15f,
-                box.top + 25f,
-                p
-            )
-
-            p.textSize = 19f
-            p.typeface = Typeface.DEFAULT_BOLD
-
-            c.drawText(
-                "1.26.50.04",
-                box.left + 15f,
-                box.top + 48f,
-                p
-            )
-        }
-
-        private fun drawLogo(
-            c: Canvas, w: Float, h: Float
-        ) {
+        private fun drawLaunch(c: Canvas, w: Float, h: Float) {
             val cx = w / 2f
-            val y = h * .285f
-
-            p.textAlign = Paint.Align.CENTER
-            p.textSize = 155f
-            p.typeface = Typeface.create(
-                "sans-serif-black",
-                Typeface.BOLD
-            )
-
-            p.setShadowLayer(
-                16f, 0f, 0f,
-                Color.argb(180, 210, 220, 235)
-            )
-
-            p.shader = LinearGradient(
-                0f, y - 100f,
-                0f, y + 60f,
-                intArrayOf(
-                    Color.WHITE,
-                    Color.rgb(115, 120, 130),
-                    Color.rgb(235, 240, 245),
-                    Color.rgb(100, 105, 115)
-                ),
-                null,
-                Shader.TileMode.CLAMP
-            )
-
-            c.drawText("M", cx, y + 40f, p)
-
-            p.clearShadowLayer()
-            p.shader = null
-
-            p.style = Paint.Style.STROKE
-            p.strokeWidth = 1.2f
-            p.color = Color.argb(180, 240, 245, 255)
-            c.drawText("M", cx, y + 40f, p)
-
-            p.style = Paint.Style.FILL
-            p.color = Color.WHITE
-            p.textSize = 29f
-            p.typeface = Typeface.create(
-                "sans-serif-light",
-                Typeface.NORMAL
-            )
-
-            c.drawText(
-                "M U R D E R E D",
-                cx,
-                y + 110f,
-                p
-            )
-        }
-
-        private fun drawLaunch(
-            c: Canvas, w: Float, h: Float
-        ) {
-            val cx = w / 2f
-            val cy = h * .59f
+            val cy = h * .53f
 
             launchRect = RectF(
                 cx - 175f,
@@ -235,9 +133,16 @@ class MainActivity : Activity() {
                 cy + 35f
             )
 
+            p.shader = null
+            p.clearShadowLayer()
+            p.style = Paint.Style.FILL
             p.color = Color.WHITE
+
             c.drawRoundRect(
-                launchRect, 45f, 45f, p
+                launchRect,
+                45f,
+                45f,
+                p
             )
 
             p.color = Color.rgb(18, 18, 18)
@@ -253,11 +158,9 @@ class MainActivity : Activity() {
             )
         }
 
-        private fun drawProgress(
-            c: Canvas, w: Float, h: Float
-        ) {
+        private fun drawProgress(c: Canvas, w: Float, h: Float) {
             val cx = w / 2f
-            val cy = h * .59f
+            val cy = h * .53f
 
             val bar = RectF(
                 cx - 175f,
@@ -266,24 +169,26 @@ class MainActivity : Activity() {
                 cy + 6f
             )
 
+            p.shader = null
+            p.clearShadowLayer()
+            p.style = Paint.Style.FILL
+
             p.color = Color.rgb(48, 48, 50)
             c.drawRoundRect(bar, 20f, 20f, p)
 
-            val fill = RectF(
-                bar.left,
-                bar.top,
-                bar.left + bar.width() * progress / 100f,
-                bar.bottom
-            )
+            val fillWidth = bar.width() * progress / 100f
 
-            p.color = Color.WHITE
-            p.setShadowLayer(
-                8f, 0f, 0f,
-                Color.argb(130, 255, 255, 255)
-            )
+            if (fillWidth > 0f) {
+                val fill = RectF(
+                    bar.left,
+                    bar.top,
+                    bar.left + fillWidth,
+                    bar.bottom
+                )
 
-            c.drawRoundRect(fill, 20f, 20f, p)
-            p.clearShadowLayer()
+                p.color = Color.WHITE
+                c.drawRoundRect(fill, 20f, 20f, p)
+            }
 
             p.textAlign = Paint.Align.CENTER
             p.textSize = 22f
@@ -298,9 +203,7 @@ class MainActivity : Activity() {
             )
         }
 
-        private fun drawTelegram(
-            c: Canvas, w: Float, h: Float
-        ) {
+        private fun drawTelegram(c: Canvas, w: Float, h: Float) {
             val cx = w / 2f
             val cy = h * .84f
 
@@ -311,27 +214,78 @@ class MainActivity : Activity() {
                 cy + 27f
             )
 
+            p.shader = null
+            p.clearShadowLayer()
+            p.style = Paint.Style.FILL
+
             p.color = Color.argb(105, 20, 20, 22)
+
             c.drawRoundRect(
-                telegramRect, 40f, 40f, p
+                telegramRect,
+                40f,
+                40f,
+                p
             )
 
             p.style = Paint.Style.STROKE
             p.strokeWidth = 1f
             p.color = Color.argb(100, 210, 210, 210)
-            c.drawRoundRect(
-                telegramRect, 40f, 40f, p
-            )
-            p.style = Paint.Style.FILL
 
-            p.textAlign = Paint.Align.CENTER
+            c.drawRoundRect(
+                telegramRect,
+                40f,
+                40f,
+                p
+            )
+
+            p.style = Paint.Style.FILL
+            p.color = Color.WHITE
+
+            val text = "spamblock7"
+
             p.textSize = 19f
             p.typeface = Typeface.DEFAULT
+            p.textAlign = Paint.Align.LEFT
+
+            val textWidth = p.measureText(text)
+            val iconWidth = 25f
+            val gap = 12f
+
+            val totalWidth = iconWidth + gap + textWidth
+            val startX = cx - totalWidth / 2f
+
+            val iconPath = Path().apply {
+                moveTo(startX, cy - 5f)
+                lineTo(startX + 27f, cy - 13f)
+                lineTo(startX + 19f, cy + 10f)
+                lineTo(startX + 12f, cy + 3f)
+                lineTo(startX + 8f, cy + 7f)
+                lineTo(startX + 8f, cy - 1f)
+                close()
+            }
+
+            p.style = Paint.Style.FILL
+            c.drawPath(iconPath, p)
+
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = 1.2f
+            p.strokeCap = Paint.Cap.ROUND
+            p.strokeJoin = Paint.Join.ROUND
+
+            val detail = Path().apply {
+                moveTo(startX + 8f, cy - 1f)
+                lineTo(startX + 19f, cy - 8f)
+                lineTo(startX + 12f, cy + 3f)
+            }
+
+            c.drawPath(detail, p)
+
+            p.style = Paint.Style.FILL
             p.color = Color.WHITE
 
             c.drawText(
-                "✈  spamblock7",
-                cx,
+                text,
+                startX + iconWidth + gap,
                 cy + 7f,
                 p
             )
@@ -410,6 +364,7 @@ class MainActivity : Activity() {
                     return true
                 }
             }
+
             return true
         }
     }
